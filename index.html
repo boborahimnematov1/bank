@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BankAssist AI — O'zbekistonda Aqlli Bank Xizmati</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --black:#080808;--black2:#101010;--black3:#181818;--black4:#202020;
+  --gold:#D4A853;--gold-light:#F0C97A;--gold-bright:#FFD97A;--gold-dim:#8A6A28;--gold-pale:rgba(212,168,83,0.12);
+  --white:#F5F0E8;--white2:#E8DFC8;--gray:#888070;--gray2:#555045;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'DM Sans',sans-serif;background:var(--black);color:var(--white);overflow-x:hidden;}
+
+/* ══ CURSOR ══ */
+.cursor{width:10px;height:10px;background:var(--gold);border-radius:50%;position:fixed;pointer-events:none;z-index:9999;mix-blend-mode:screen;transition:transform .15s;}
+.cursor-ring{width:36px;height:36px;border:1px solid rgba(212,168,83,.35);border-radius:50%;position:fixed;pointer-events:none;z-index:9998;}
+
+/* ══ SIDEBAR PANEL ══ */
+.sidebar-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:490;opacity:0;pointer-events:none;transition:opacity .4s;backdrop-filter:blur(6px);}
+.sidebar-overlay.open{opacity:1;pointer-events:all;}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:360px;background:var(--black2);border-right:1px solid rgba(212,168,83,.18);z-index:500;transform:translateX(-100%);transition:transform .45s cubic-bezier(.22,.68,0,1.2);display:flex;flex-direction:column;overflow:hidden;}
+.sidebar.open{transform:translateX(0);}
+.sidebar-header{padding:2rem 2rem 1.2rem;border-bottom:1px solid rgba(212,168,83,.1);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.sidebar-logo{font-family:'Playfair Display',serif;font-size:1.2rem;font-weight:900;background:linear-gradient(135deg,var(--white),var(--gold-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.sidebar-close{width:34px;height:34px;border-radius:50%;background:rgba(212,168,83,.08);border:1px solid rgba(212,168,83,.2);color:var(--gold-light);cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.sidebar-close:hover{background:rgba(212,168,83,.2);}
+.sidebar-tabs{display:flex;border-bottom:1px solid rgba(212,168,83,.1);flex-shrink:0;}
+.stab{flex:1;padding:.8rem .5rem;text-align:center;font-size:.78rem;font-weight:600;color:var(--gray);cursor:pointer;transition:all .3s;border-bottom:2px solid transparent;letter-spacing:.04em;}
+.stab.active{color:var(--gold-light);border-bottom-color:var(--gold);}
+.stab:hover{color:var(--white2);}
+.sidebar-content{flex:1;overflow-y:auto;padding:1.8rem 2rem;}
+.sidebar-content::-webkit-scrollbar{width:4px;}
+.sidebar-content::-webkit-scrollbar-track{background:transparent;}
+.sidebar-content::-webkit-scrollbar-thumb{background:rgba(212,168,83,.3);border-radius:2px;}
+.spanel{display:none;}
+.spanel.active{display:block;}
+
+/* Sidebar panel 1 - Menu */
+.smenu-item{display:flex;align-items:center;gap:1rem;padding:1rem;border-radius:8px;background:var(--black3);border:1px solid rgba(212,168,83,.08);margin-bottom:.8rem;cursor:pointer;transition:all .3s;text-decoration:none;color:var(--white);}
+.smenu-item:hover{border-color:rgba(212,168,83,.3);background:var(--black4);transform:translateX(4px);}
+.smenu-icon{width:40px;height:40px;border-radius:8px;background:rgba(212,168,83,.1);border:1px solid rgba(212,168,83,.2);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;}
+.smenu-text{font-size:.88rem;font-weight:600;}
+.smenu-sub{font-size:.75rem;color:var(--gray);margin-top:.15rem;}
+
+/* Sidebar panel 2 - How to use */
+.howuse-step{display:flex;gap:1rem;margin-bottom:1.5rem;align-items:flex-start;}
+.howuse-num{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold-light));color:#080808;font-weight:900;font-size:.9rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 16px rgba(212,168,83,.3);}
+.howuse-text h4{font-size:.9rem;font-weight:700;margin-bottom:.3rem;}
+.howuse-text p{font-size:.82rem;color:var(--gray);line-height:1.6;}
+.howuse-divider{height:1px;background:rgba(212,168,83,.1);margin:1.5rem 0;}
+
+/* Sidebar panel 3 - Order */
+.order-form{}
+.form-group{margin-bottom:1.2rem;}
+.form-label{display:block;font-size:.78rem;font-weight:600;color:var(--gold-light);letter-spacing:.06em;text-transform:uppercase;margin-bottom:.5rem;}
+.form-input,.form-select,.form-textarea{width:100%;padding:.8rem 1rem;background:var(--black3);border:1px solid rgba(212,168,83,.2);border-radius:6px;color:var(--white);font-family:'DM Sans',sans-serif;font-size:.88rem;outline:none;transition:border-color .3s;}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--gold);}
+.form-select option{background:var(--black2);}
+.form-textarea{resize:vertical;min-height:90px;line-height:1.6;}
+.form-submit{width:100%;padding:.9rem;background:linear-gradient(135deg,var(--gold),var(--gold-light));color:#080808;border:none;border-radius:6px;font-weight:700;font-size:.95rem;cursor:pointer;transition:all .3s;margin-top:.5rem;}
+.form-submit:hover{box-shadow:0 8px 30px rgba(212,168,83,.4);transform:translateY(-2px);}
+.order-success{text-align:center;padding:2rem 0;display:none;}
+.order-success .ok-icon{font-size:3rem;margin-bottom:1rem;}
+.order-success h3{font-family:'Playfair Display',serif;font-size:1.4rem;margin-bottom:.6rem;}
+.order-success p{color:var(--gray);font-size:.88rem;line-height:1.6;}
+
+/* ══ NAV ══ */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1rem 3rem;display:flex;align-items:center;justify-content:space-between;background:rgba(8,8,8,.88);backdrop-filter:blur(20px);border-bottom:1px solid rgba(212,168,83,.1);}
+.nav-left{display:flex;align-items:center;gap:1.2rem;}
+.hamburger-btn{width:44px;height:44px;border-radius:8px;background:rgba(212,168,83,.08);border:1px solid rgba(212,168,83,.18);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;transition:all .3s;flex-shrink:0;}
+.hamburger-btn:hover{background:rgba(212,168,83,.15);border-color:rgba(212,168,83,.35);}
+.hbar{width:18px;height:2px;background:var(--gold-light);border-radius:1px;transition:all .3s;}
+.logo{font-family:'Playfair Display',serif;font-size:1.35rem;font-weight:900;background:linear-gradient(135deg,var(--white),var(--gold-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:.02em;}
+.nav-links{display:flex;gap:2rem;align-items:center;}
+.nav-links a{color:rgba(245,240,232,.6);text-decoration:none;font-size:.85rem;font-weight:500;letter-spacing:.04em;transition:color .3s;}
+.nav-links a:hover{color:var(--gold-light);}
+.nav-cta{padding:.55rem 1.4rem;background:linear-gradient(135deg,var(--gold),var(--gold-light));color:#080808 !important;border-radius:4px;font-weight:700 !important;}
+.nav-cta:hover{opacity:.88;transform:scale(1.03);}
+
+/* ══ HERO ══ */
+#hero{min-height:100vh;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:8rem 4rem 4rem;}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 65% 45%,rgba(212,168,83,.07) 0%,transparent 60%),linear-gradient(160deg,#080808 0%,#0f0e06 50%,#080808 100%);}
+.grid-lines{position:absolute;inset:0;opacity:.035;background-image:linear-gradient(rgba(212,168,83,1) 1px,transparent 1px),linear-gradient(90deg,rgba(212,168,83,1) 1px,transparent 1px);background-size:65px 65px;animation:gridShift 28s linear infinite;}
+@keyframes gridShift{to{transform:translateY(65px);}}
+.particles{position:absolute;inset:0;z-index:1;pointer-events:none;}
+.particle{position:absolute;border-radius:50%;background:var(--gold);opacity:0;animation:floatP var(--dur) ease-in-out infinite var(--delay);}
+@keyframes floatP{0%,100%{opacity:0;transform:translateY(0) scale(0);}20%{opacity:.5;}80%{opacity:.15;}100%{opacity:0;transform:translateY(-110px) scale(1);}}
+
+/* Floating orbs */
+.orb{position:absolute;border-radius:50%;filter:blur(80px);pointer-events:none;animation:orbFloat var(--d) ease-in-out infinite var(--dl);}
+@keyframes orbFloat{0%,100%{transform:translate(0,0);}33%{transform:translate(30px,-20px);}66%{transform:translate(-20px,15px);}}
+
+.hero-content{position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center;max-width:1200px;width:100%;}
+.hero-badge{display:inline-flex;align-items:center;gap:.5rem;padding:.35rem 1rem;background:rgba(212,168,83,.1);border:1px solid rgba(212,168,83,.22);border-radius:2px;font-size:.72rem;color:var(--gold-light);font-weight:600;letter-spacing:.12em;text-transform:uppercase;margin-bottom:1.5rem;animation:fadeUp .8s ease .2s both;}
+.badge-dot{width:6px;height:6px;background:var(--gold);border-radius:50%;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.7);opacity:.4;}}
+.hero-title{font-family:'Playfair Display',serif;font-size:clamp(2.6rem,4.2vw,3.8rem);font-weight:900;line-height:1.1;letter-spacing:-.02em;animation:fadeUp .8s ease .4s both;}
+.hero-title .accent{background:linear-gradient(135deg,var(--gold),var(--gold-bright));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hero-sub{margin-top:1.2rem;font-size:1.02rem;color:rgba(245,240,232,.52);line-height:1.8;max-width:440px;animation:fadeUp .8s ease .6s both;}
+.hero-btns{margin-top:2.5rem;display:flex;gap:1rem;flex-wrap:wrap;animation:fadeUp .8s ease .8s both;}
+.btn-primary{padding:.85rem 2.1rem;background:linear-gradient(135deg,var(--gold),var(--gold-light));color:#080808;border:none;border-radius:4px;font-size:.95rem;font-weight:700;cursor:pointer;transition:transform .3s,box-shadow .3s;box-shadow:0 8px 30px rgba(212,168,83,.28);text-decoration:none;display:inline-block;}
+.btn-primary:hover{transform:translateY(-3px);box-shadow:0 16px 40px rgba(212,168,83,.42);}
+.btn-outline{padding:.85rem 2.1rem;background:transparent;color:var(--white);border:1px solid rgba(212,168,83,.28);border-radius:4px;font-size:.95rem;font-weight:500;cursor:pointer;transition:all .3s;text-decoration:none;display:inline-block;}
+.btn-outline:hover{border-color:var(--gold);color:var(--gold-light);background:rgba(212,168,83,.06);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(28px);}to{opacity:1;transform:translateY(0);}}
+
+/* ══ KIOSK ══ */
+.hero-visual{position:relative;display:flex;justify-content:center;align-items:center;animation:fadeUp .8s ease .5s both;}
+.kiosk-wrap{position:relative;width:330px;height:520px;}
+.kiosk-glow{position:absolute;width:220px;height:220px;background:radial-gradient(ellipse,rgba(212,168,83,.18),transparent 70%);top:50%;left:50%;transform:translate(-50%,-50%);animation:glowPulse 3s ease-in-out infinite;}
+@keyframes glowPulse{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.6;}50%{transform:translate(-50%,-50%) scale(1.3);opacity:1;}}
+.kiosk-body{width:255px;height:440px;background:linear-gradient(160deg,#1a1808 0%,#0e0d05 60%,#080808 100%);border-radius:22px;border:1px solid rgba(212,168,83,.22);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 0 80px rgba(212,168,83,.09),inset 0 1px 0 rgba(212,168,83,.09);overflow:hidden;}
+.kiosk-body::before{content:'';position:absolute;top:0;left:20%;right:20%;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);animation:scanLine 4s ease-in-out infinite;}
+@keyframes scanLine{0%,100%{opacity:0;top:0;}50%{opacity:.6;}100%{top:100%;}}
+.kiosk-screen{width:88%;height:67%;background:linear-gradient(160deg,#100f04,#181600);border-radius:10px;margin:1rem auto 0;border:1px solid rgba(212,168,83,.28);position:relative;overflow:hidden;box-shadow:0 0 30px rgba(212,168,83,.07);}
+.screen-glow{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,rgba(212,168,83,.09),transparent 70%);animation:screenPulse 3s ease-in-out infinite;}
+@keyframes screenPulse{0%,100%{opacity:.5;}50%{opacity:1;}}
+.screen-scanline{position:absolute;left:0;right:0;height:1px;background:rgba(212,168,83,.15);animation:screenScan 6s linear infinite;}
+@keyframes screenScan{0%{top:-1px;opacity:0;}10%{opacity:.8;}90%{opacity:.4;}100%{top:100%;opacity:0;}}
+.screen-text{position:absolute;top:7%;left:0;right:0;text-align:center;font-size:.43rem;color:var(--gold-light);font-weight:600;letter-spacing:.1em;text-transform:uppercase;}
+.typing-text{position:absolute;top:16%;left:7%;right:7%;font-size:.41rem;color:rgba(245,240,232,.7);line-height:1.6;text-align:center;border:1px solid rgba(212,168,83,.14);border-radius:4px;padding:3px 4px;background:rgba(212,168,83,.04);transition:opacity .5s;}
+
+/* AI Face - improved */
+.avatar-wrap{position:absolute;bottom:9%;left:50%;transform:translateX(-50%);width:88px;height:88px;}
+.avatar-ring{position:absolute;inset:-9px;border-radius:50%;border:1px solid rgba(212,168,83,.35);animation:spin 6s linear infinite;}
+.avatar-ring2{position:absolute;inset:-16px;border-radius:50%;border:1px dashed rgba(212,168,83,.15);animation:spin 10s linear infinite reverse;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.avatar-core{width:88px;height:88px;border-radius:50%;background:radial-gradient(ellipse at 35% 30%,#3a2e08 0%,#1a1508 70%);border:1px solid rgba(212,168,83,.38);position:relative;overflow:hidden;box-shadow:0 0 28px rgba(212,168,83,.22);}
+.avatar-core::before{content:'';position:absolute;top:0;left:0;right:0;height:40%;background:linear-gradient(180deg,rgba(212,168,83,.1),transparent);border-radius:50% 50% 0 0;}
+.face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.eyes{display:flex;gap:16px;margin-bottom:9px;}
+.eye{width:10px;height:10px;background:var(--gold-light);border-radius:50%;box-shadow:0 0 10px var(--gold),0 0 20px rgba(212,168,83,.4);animation:blink 4s ease-in-out infinite;}
+.eye.left{animation-delay:.05s;}
+@keyframes blink{0%,88%,100%{transform:scaleY(1);}93%{transform:scaleY(.08);}}
+.nose{width:4px;height:5px;border-bottom:1.5px solid rgba(212,168,83,.4);border-left:1.5px solid rgba(212,168,83,.4);border-right:1.5px solid rgba(212,168,83,.4);border-radius:0 0 3px 3px;margin-bottom:5px;}
+.mouth{width:18px;height:7px;border-bottom:2px solid var(--gold-light);border-left:1.5px solid rgba(212,168,83,.7);border-right:1.5px solid rgba(212,168,83,.7);border-radius:0 0 10px 10px;opacity:.75;}
+.waves{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);display:flex;gap:3px;align-items:flex-end;height:16px;}
+.wave-bar{width:3px;background:linear-gradient(180deg,var(--gold-light),var(--gold-dim));border-radius:2px;animation:wave var(--spd) ease-in-out infinite var(--dly);}
+@keyframes wave{0%,100%{height:3px;}50%{height:var(--h);}}
+.kiosk-base{width:75px;height:9px;background:linear-gradient(90deg,#1a1808,#0e0d05);border-radius:4px;position:absolute;bottom:12%;left:50%;transform:translateX(-50%);border:1px solid rgba(212,168,83,.13);}
+.kiosk-stand{width:26px;height:26px;background:#080808;position:absolute;bottom:4%;left:50%;transform:translateX(-50%);border-radius:3px;border:1px solid rgba(212,168,83,.13);}
+
+.float-card{position:absolute;padding:.6rem .85rem;background:rgba(12,11,3,.95);border:1px solid rgba(212,168,83,.18);border-radius:10px;font-size:.76rem;backdrop-filter:blur(14px);box-shadow:0 8px 32px rgba(0,0,0,.5);white-space:nowrap;}
+.float-card.fc1{right:-70px;top:8%;animation:floatCard 4s ease-in-out infinite 0s;}
+.float-card.fc2{left:-80px;top:36%;animation:floatCard 4s ease-in-out infinite 1.3s;}
+.float-card.fc3{right:-65px;bottom:22%;animation:floatCard 4s ease-in-out infinite 2.4s;}
+@keyframes floatCard{0%,100%{transform:translateY(0);}50%{transform:translateY(-9px);}}
+.fc-label{color:var(--gray);font-size:.6rem;text-transform:uppercase;letter-spacing:.07em;}
+.fc-val{color:var(--gold-light);font-weight:700;margin-top:2px;}
+.fc-icon{font-size:.95rem;margin-bottom:2px;}
+
+/* ══ TICKER ══ */
+.ticker-wrap{background:rgba(212,168,83,.07);border-top:1px solid rgba(212,168,83,.12);border-bottom:1px solid rgba(212,168,83,.12);padding:.6rem 0;overflow:hidden;}
+.ticker{display:flex;gap:4rem;animation:ticker 25s linear infinite;white-space:nowrap;}
+.ticker-item{display:flex;align-items:center;gap:.5rem;font-size:.78rem;color:rgba(245,240,232,.5);flex-shrink:0;}
+.ticker-item span{color:var(--gold-light);font-weight:600;}
+
+/* ══ STATS ══ */
+#stats{padding:5rem 4rem;border-bottom:1px solid rgba(212,168,83,.07);}
+.stats-grid{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:2rem;}
+.stat-item{text-align:center;padding:1.5rem 1rem;border:1px solid rgba(212,168,83,.08);border-radius:8px;background:var(--black2);transition:all .4s;cursor:default;position:relative;overflow:hidden;}
+.stat-item::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(212,168,83,.05),transparent);opacity:0;transition:opacity .4s;}
+.stat-item:hover{border-color:rgba(212,168,83,.3);transform:translateY(-4px);box-shadow:0 12px 40px rgba(0,0,0,.3);}
+.stat-item:hover::before{opacity:1;}
+.stat-num{font-family:'Playfair Display',serif;font-size:2.8rem;font-weight:900;background:linear-gradient(135deg,var(--white2),var(--gold-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.stat-suffix{font-size:1.8rem;}
+.stat-label{color:var(--gray);font-size:.82rem;margin-top:.3rem;line-height:1.4;}
+
+/* ══ SECTION ══ */
+.section-tag{display:inline-block;padding:.25rem .8rem;background:rgba(212,168,83,.08);border:1px solid rgba(212,168,83,.2);border-radius:2px;font-size:.7rem;color:var(--gold);font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:1rem;}
+.section-title{font-family:'Playfair Display',serif;font-size:clamp(1.8rem,3.2vw,2.7rem);font-weight:900;text-align:center;margin-bottom:.7rem;letter-spacing:-.01em;}
+.section-sub{text-align:center;color:var(--gray);font-size:.95rem;margin-bottom:4rem;max-width:500px;margin-left:auto;margin-right:auto;line-height:1.75;}
+
+/* ══ PROBLEM ══ */
+#problem{padding:6rem 4rem;}
+.problem-grid{max-width:1050px;margin:0 auto;display:grid;grid-template-columns:repeat(2,1fr);gap:1.5rem;}
+.prob-card{padding:2rem;border-radius:8px;background:var(--black2);border:1px solid rgba(212,168,83,.09);cursor:pointer;transition:transform .3s,border-color .3s,box-shadow .3s;position:relative;overflow:hidden;}
+.prob-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--gold),var(--gold-dim));transform:scaleY(0);transition:transform .3s;transform-origin:bottom;}
+.prob-card:hover{transform:translateY(-5px);border-color:rgba(212,168,83,.28);box-shadow:0 16px 50px rgba(0,0,0,.4);}
+.prob-card:hover::before{transform:scaleY(1);}
+.click-hint{font-size:.7rem;color:var(--gold-dim);margin-top:.8rem;display:flex;align-items:center;gap:.3rem;opacity:0;transition:opacity .3s;}
+.prob-card:hover .click-hint{opacity:1;}
+.prob-emoji{font-size:2rem;margin-bottom:.8rem;}
+.prob-title{font-size:1.1rem;font-weight:700;margin-bottom:.4rem;}
+.prob-desc{color:var(--gray);line-height:1.7;font-size:.9rem;}
+
+/* ══ MODAL ══ */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:1000;display:flex;align-items:center;justify-content:center;padding:2rem;opacity:0;pointer-events:none;transition:opacity .3s;backdrop-filter:blur(10px);}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal{background:var(--black2);border:1px solid rgba(212,168,83,.22);border-radius:16px;max-width:540px;width:100%;padding:2.5rem;position:relative;transform:scale(.9) translateY(20px);transition:transform .35s;box-shadow:0 40px 80px rgba(0,0,0,.6);}
+.modal-overlay.open .modal{transform:scale(1) translateY(0);}
+.modal-close{position:absolute;top:1.2rem;right:1.2rem;background:rgba(212,168,83,.08);border:1px solid rgba(212,168,83,.18);color:var(--gold-light);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:.95rem;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.modal-close:hover{background:rgba(212,168,83,.2);}
+.modal-emoji{font-size:2.6rem;margin-bottom:.8rem;}
+.modal-subtitle{color:var(--gold);font-size:.75rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.4rem;}
+.modal-title{font-family:'Playfair Display',serif;font-size:1.65rem;font-weight:900;margin-bottom:1rem;}
+.modal-text{color:rgba(245,240,232,.65);line-height:1.8;font-size:.92rem;margin-bottom:1.2rem;}
+.modal-stats{display:flex;gap:1rem;margin-top:1.5rem;}
+.modal-stat{flex:1;padding:.9rem;background:rgba(212,168,83,.06);border:1px solid rgba(212,168,83,.13);border-radius:8px;text-align:center;}
+.modal-stat-num{font-family:'Playfair Display',serif;font-size:1.7rem;font-weight:900;color:var(--gold-light);}
+.modal-stat-label{font-size:.7rem;color:var(--gray);margin-top:.2rem;}
+.modal-solution{margin-top:1.5rem;padding:1.1rem;background:rgba(212,168,83,.05);border-left:3px solid var(--gold);border-radius:0 8px 8px 0;}
+.modal-solution-title{font-size:.75rem;font-weight:700;color:var(--gold);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.5rem;}
+.modal-solution-text{color:rgba(245,240,232,.7);font-size:.87rem;line-height:1.7;}
+
+/* ══ FEATURES ══ */
+#features{padding:6rem 4rem;background:var(--black2);}
+.features-grid{max-width:1050px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:1.6rem;}
+.feat-card{padding:1.8rem;border-radius:10px;background:var(--black3);border:1px solid rgba(212,168,83,.07);transition:all .4s;position:relative;overflow:hidden;}
+.feat-card::after{content:'';position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at 50% 0%,rgba(212,168,83,.07),transparent 70%);transition:opacity .4s;}
+.feat-card:hover{transform:translateY(-7px);border-color:rgba(212,168,83,.28);}
+.feat-card:hover::after{opacity:1;}
+.feat-icon{width:48px;height:48px;border-radius:10px;background:rgba(212,168,83,.08);border:1px solid rgba(212,168,83,.18);display:flex;align-items:center;justify-content:center;font-size:1.35rem;margin-bottom:1.1rem;}
+.feat-title{font-size:.98rem;font-weight:700;margin-bottom:.45rem;color:var(--white2);}
+.feat-desc{color:var(--gray);font-size:.84rem;line-height:1.7;}
+
+/* ══ HOW ══ */
+#how{padding:6rem 4rem;}
+.steps-wrap{max-width:1050px;margin:0 auto;display:flex;gap:0;position:relative;justify-content:center;}
+.steps-wrap::before{content:'';position:absolute;top:2.6rem;left:7%;right:7%;height:1px;background:linear-gradient(90deg,transparent,rgba(212,168,83,.25),rgba(212,168,83,.25),transparent);}
+.step{flex:1;text-align:center;padding:0 .8rem;max-width:195px;}
+.step-num{width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold-light));display:flex;align-items:center;justify-content:center;font-size:1.25rem;font-weight:900;font-family:'Playfair Display',serif;color:#080808;margin:0 auto 1.1rem;box-shadow:0 8px 28px rgba(212,168,83,.28);position:relative;z-index:1;transition:transform .3s,box-shadow .3s;}
+.step:hover .step-num{transform:scale(1.12);box-shadow:0 12px 38px rgba(212,168,83,.45);}
+.step-title{font-weight:700;font-size:.92rem;margin-bottom:.4rem;color:var(--white2);}
+.step-desc{color:var(--gray);font-size:.8rem;line-height:1.6;}
+
+/* ══ ABOUT ══ */
+#about{padding:6rem 4rem;background:var(--black2);}
+.about-grid{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:5rem;align-items:center;}
+.about-img-wrap{position:relative;}
+.about-img{width:100%;aspect-ratio:4/5;border-radius:12px;overflow:hidden;border:1px solid rgba(212,168,83,.18);position:relative;}
+.about-img-placeholder{width:100%;height:100%;background:linear-gradient(160deg,#1a1808,#0e0d05);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;}
+.about-avatar{width:100px;height:100px;border-radius:50%;background:radial-gradient(ellipse at 35% 30%,#3a2e08,#1a1508);border:2px solid rgba(212,168,83,.35);display:flex;align-items:center;justify-content:center;font-size:2.5rem;box-shadow:0 0 40px rgba(212,168,83,.2);}
+.about-name-card{text-align:center;}
+.about-name-card h3{font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:900;color:var(--gold-light);}
+.about-name-card p{color:var(--gray);font-size:.85rem;margin-top:.3rem;}
+.about-img-badge{position:absolute;bottom:-1rem;right:-1rem;padding:1rem 1.2rem;background:var(--black3);border:1px solid rgba(212,168,83,.22);border-radius:10px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4);}
+.about-img-badge .b-num{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:900;color:var(--gold-light);}
+.about-img-badge .b-label{font-size:.72rem;color:var(--gray);margin-top:.2rem;}
+.about-text .section-tag{display:inline-block;}
+.about-title{font-family:'Playfair Display',serif;font-size:2.2rem;font-weight:900;line-height:1.2;margin-bottom:1.2rem;letter-spacing:-.01em;}
+.about-desc{color:rgba(245,240,232,.6);line-height:1.8;font-size:.95rem;margin-bottom:1.5rem;}
+.about-mission{padding:1.2rem 1.4rem;background:rgba(212,168,83,.06);border-left:3px solid var(--gold);border-radius:0 8px 8px 0;margin-bottom:1.8rem;}
+.about-mission p{color:rgba(245,240,232,.7);font-size:.9rem;line-height:1.7;font-style:italic;}
+.team-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin-top:2rem;}
+.team-card{padding:1rem;background:var(--black3);border:1px solid rgba(212,168,83,.08);border-radius:8px;transition:all .3s;}
+.team-card:hover{border-color:rgba(212,168,83,.25);transform:translateY(-3px);}
+.team-icon{font-size:1.5rem;margin-bottom:.5rem;}
+.team-role{font-size:.82rem;font-weight:700;color:var(--gold-light);margin-bottom:.2rem;}
+.team-desc{font-size:.75rem;color:var(--gray);line-height:1.5;}
+
+/* ══ PRICING ══ */
+#pricing{padding:6rem 4rem;}
+.pricing-grid{max-width:950px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:1.8rem;}
+.price-card{padding:2.3rem 1.8rem;border-radius:12px;background:var(--black2);border:1px solid rgba(212,168,83,.09);transition:transform .3s,box-shadow .3s;}
+.price-card.featured{border-color:rgba(212,168,83,.38);background:linear-gradient(145deg,#181508,#100f05);box-shadow:0 0 50px rgba(212,168,83,.1);transform:scale(1.04);}
+.price-card:hover{transform:translateY(-7px) scale(1.02);box-shadow:0 20px 60px rgba(0,0,0,.4);}
+.price-card.featured:hover{transform:translateY(-7px) scale(1.06);}
+.price-phase{font-size:.7rem;color:var(--gold);font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:.4rem;}
+.price-name{font-family:'Playfair Display',serif;font-size:1.45rem;font-weight:900;margin-bottom:.2rem;}
+.price-period{color:var(--gray);font-size:.8rem;margin-bottom:1.3rem;}
+.price-amount{font-size:1.9rem;font-weight:900;background:linear-gradient(135deg,var(--white2),var(--gold-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:1.4rem;}
+.price-items{list-style:none;}
+.price-items li{padding:.42rem 0;color:rgba(245,240,232,.62);font-size:.84rem;border-bottom:1px solid rgba(212,168,83,.06);display:flex;align-items:center;gap:.5rem;}
+.price-items li::before{content:'✦';color:var(--gold);font-size:.55rem;flex-shrink:0;}
+
+/* ══ CTA ══ */
+#cta{padding:8rem 4rem;text-align:center;background:radial-gradient(ellipse 70% 60% at 50% 50%,rgba(212,168,83,.07),transparent);}
+.cta-title{font-family:'Playfair Display',serif;font-size:clamp(2.1rem,4.2vw,3.3rem);font-weight:900;margin-bottom:1rem;letter-spacing:-.02em;}
+.cta-sub{color:var(--gray);font-size:1rem;margin-bottom:3.5rem;line-height:1.7;max-width:500px;margin-left:auto;margin-right:auto;}
+.cta-cards{display:flex;gap:1.4rem;justify-content:center;flex-wrap:wrap;margin-bottom:3.5rem;}
+.cta-card{padding:1.5rem 1.6rem;border-radius:10px;background:var(--black2);border:1px solid rgba(212,168,83,.13);min-width:200px;transition:all .3s;}
+.cta-card:hover{transform:translateY(-5px);border-color:rgba(212,168,83,.35);box-shadow:0 15px 40px rgba(0,0,0,.4);}
+.cta-card-icon{font-size:1.7rem;margin-bottom:.6rem;}
+.cta-card-title{font-weight:700;font-size:.9rem;color:var(--gold-light);margin-bottom:.3rem;}
+.cta-card-desc{color:var(--gray);font-size:.8rem;line-height:1.5;}
+.contact-btns{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;}
+.btn-phone{padding:.85rem 1.9rem;background:linear-gradient(135deg,var(--gold),var(--gold-light));color:#080808;border-radius:4px;font-size:.95rem;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:.5rem;transition:transform .3s,box-shadow .3s;box-shadow:0 8px 30px rgba(212,168,83,.28);}
+.btn-phone:hover{transform:translateY(-3px);box-shadow:0 16px 40px rgba(212,168,83,.42);}
+.btn-telegram{padding:.85rem 1.9rem;background:transparent;color:var(--white);border:1px solid rgba(212,168,83,.3);border-radius:4px;font-size:.95rem;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:.5rem;transition:all .3s;}
+.btn-telegram:hover{border-color:var(--gold);color:var(--gold-light);background:rgba(212,168,83,.07);transform:translateY(-3px);}
+
+/* ══ FOOTER ══ */
+footer{padding:2.5rem 4rem;border-top:1px solid rgba(212,168,83,.08);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;}
+.footer-left{}
+.footer-logo{font-family:'Playfair Display',serif;font-size:1.15rem;font-weight:900;background:linear-gradient(135deg,var(--white2),var(--gold-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.footer-tagline{font-size:.75rem;color:var(--gray2);margin-top:.2rem;}
+.footer-links{display:flex;gap:1.5rem;flex-wrap:wrap;}
+.footer-links a{color:var(--gray2);text-decoration:none;font-size:.8rem;transition:color .3s;}
+.footer-links a:hover{color:var(--gold-light);}
+.footer-made{font-size:.75rem;color:var(--gray2);text-align:right;}
+.footer-made span{color:var(--gold);font-weight:600;}
+
+/* ══ REVEAL ══ */
+.reveal{opacity:0;transform:translateY(32px);transition:opacity .7s ease,transform .7s ease;}
+.reveal.visible{opacity:1;transform:translateY(0);}
+
+/* ══ IMAGES from unsplash ══ */
+.img-card{width:100%;height:200px;border-radius:8px;overflow:hidden;border:1px solid rgba(212,168,83,.12);position:relative;}
+.img-card img{width:100%;height:100%;object-fit:cover;opacity:.7;transition:opacity .4s,transform .4s;}
+.img-card:hover img{opacity:.9;transform:scale(1.04);}
+.img-card::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(8,8,8,.8));}
+
+@keyframes ticker{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+
+@media(max-width:960px){
+  nav{padding:1rem 1.5rem;}
+  .nav-links{display:none;}
+  #hero{padding:7rem 1.5rem 3rem;}
+  .hero-content{grid-template-columns:1fr;gap:3rem;text-align:center;}
+  .hero-sub{max-width:100%;}
+  .hero-btns{justify-content:center;}
+  .hero-visual{order:-1;}
+  .float-card.fc2{display:none;}
+  .stats-grid{grid-template-columns:repeat(2,1fr);}
+  .problem-grid,.features-grid,.pricing-grid{grid-template-columns:1fr;}
+  .steps-wrap{flex-direction:column;align-items:center;}
+  .steps-wrap::before{display:none;}
+  .about-grid{grid-template-columns:1fr;}
+  #stats,#problem,#features,#how,#about,#pricing,#cta{padding:4rem 1.5rem;}
+  footer{flex-direction:column;text-align:center;}
+  .footer-made{text-align:center;}
+  .sidebar{width:100%;}
+  .contact-btns{flex-direction:column;align-items:center;}
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modal">
+    <button class="modal-close" id="modalClose">✕</button>
+    <div class="modal-emoji" id="modalEmoji"></div>
+    <div class="modal-subtitle" id="modalSub"></div>
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-text" id="modalText"></div>
+    <div class="modal-stats" id="modalStats"></div>
+    <div class="modal-solution" id="modalSolution">
+      <div class="modal-solution-title">BankAssist AI yechimi</div>
+      <div class="modal-solution-text" id="modalSolutionText"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-logo">BankAssist AI</div>
+    <button class="sidebar-close" id="sidebarClose">✕</button>
+  </div>
+  <div class="sidebar-tabs">
+    <div class="stab active" data-tab="menu">☰ Menyu</div>
+    <div class="stab" data-tab="howuse">📖 Qo'llanma</div>
+    <div class="stab" data-tab="order">🛒 Buyurtma</div>
+  </div>
+  <div class="sidebar-content">
+    <!-- TAB 1: MENU -->
+    <div class="spanel active" id="tab-menu">
+      <a href="#hero" class="smenu-item" onclick="closeSidebar()">
+        <div class="smenu-icon">🏠</div>
+        <div><div class="smenu-text">Bosh sahifa</div><div class="smenu-sub">Asosiy ma'lumotlar</div></div>
+      </a>
+      <a href="#problem" class="smenu-item" onclick="closeSidebar()">
+        <div class="smenu-icon">❗</div>
+        <div><div class="smenu-text">Muammolar</div><div class="smenu-sub">Nima uchun bu kerak?</div></div>
+      </a>
+      <a href="#features" class="smenu-item" onclick="closeSidebar()">
+        <div class="smenu-icon">⚡</div>
+        <div><div class="smenu-text">Imkoniyatlar</div><div class="smenu-sub">Nima qila oladi?</div></div>
+      </a>
+      <a href="#how" class="smenu-item" onclick="closeSidebar()">
+        <div class="smenu-icon">🔄</div>
+        <div><div class="smenu-text">Qanday ishlaydi</div><div class="smenu-sub">5 bosqichli jarayon</div></div>
+      </a>
+      <a href="#about" class="smenu-item" onclick="closeSidebar()">
+        <div class="smenu-icon">👥</div>
+        <div><div class="smenu-text">Biz haqimizda</div><div class="smenu-sub">Jamoa va missiya</div></div>
+      </a>
+      <a href="#pricing" class="smenu-item" onclick="closeSidebar()">
+        <div class="smenu-icon">📈</div>
+        <div><div class="smenu-text">Rivojlanish rejasi</div><div class="smenu-sub">Bosqichlar va narxlar</div></div>
+      </a>
+      <a href="#cta" class="smenu-item" onclick="closeSidebar()">
+        <div class="smenu-icon">📞</div>
+        <div><div class="smenu-text">Bog'lanish</div><div class="smenu-sub">+998 91 144 88 80</div></div>
+      </a>
+    </div>
+
+    <!-- TAB 2: HOW TO USE -->
+    <div class="spanel" id="tab-howuse">
+      <h3 style="font-family:'Playfair Display',serif;font-size:1.2rem;margin-bottom:1.2rem;color:var(--gold-light);">BankAssist AI dan foydalanish</h3>
+      <div class="howuse-step">
+        <div class="howuse-num">1</div>
+        <div class="howuse-text"><h4>Bank bilan shartnoma</h4><p>Biz bank rahbariyati bilan uchrashib, pilot loyiha bo'yicha kelishuvni imzolaymiz. Bu 1–2 hafta davom etadi.</p></div>
+      </div>
+      <div class="howuse-step">
+        <div class="howuse-num">2</div>
+        <div class="howuse-text"><h4>Kiosk o'rnatiladi</h4><p>Bank ofisiga kiosk qurilmasi — katta ekran, planshет va kamera o'rnatiladi. Texnik sozlash 1–2 kun oladi.</p></div>
+      </div>
+      <div class="howuse-step">
+        <div class="howuse-num">3</div>
+        <div class="howuse-text"><h4>AI o'rgatiladi</h4><p>Bank xususiyatlariga moslashtirilgan AI modeli o'rnatiladi. O'zbek, rus, ingliz tillari sozlanadi.</p></div>
+      </div>
+      <div class="howuse-divider"></div>
+      <h4 style="font-size:.9rem;font-weight:700;color:var(--white2);margin-bottom:1rem;">Mijoz uchun jarayon:</h4>
+      <div class="howuse-step">
+        <div class="howuse-num">4</div>
+        <div class="howuse-text"><h4>Mijoz keladi va gaplashadi</h4><p>Ekrandagi AI assistant savolni tinglab, bir soniyada javob beradi yoki kerakli bo'limga yo'naltiradi.</p></div>
+      </div>
+      <div class="howuse-step">
+        <div class="howuse-num">5</div>
+        <div class="howuse-text"><h4>Muammo hal bo'ladi</h4><p>Oddiy savollar 0–2 daqiqada yechiladi. Murakkab holatda navbat tartib bilan beriladi.</p></div>
+      </div>
+      <div class="howuse-divider"></div>
+      <p style="font-size:.82rem;color:var(--gray);line-height:1.7;">Batafsil ma'lumot uchun Telegram: <a href="https://t.me/nmv.uz" target="_blank" style="color:var(--gold-light);">@nmv.uz</a></p>
+    </div>
+
+    <!-- TAB 3: ORDER -->
+    <div class="spanel" id="tab-order">
+      <h3 style="font-family:'Playfair Display',serif;font-size:1.2rem;margin-bottom:.4rem;color:var(--gold-light);">Buyurtma berish</h3>
+      <p style="font-size:.82rem;color:var(--gray);margin-bottom:1.5rem;line-height:1.6;">Shaklni to'ldiring — 24 soat ichida siz bilan bog'lanamiz.</p>
+      <div class="order-form" id="orderForm">
+        <div class="form-group">
+          <label class="form-label">To'liq ism *</label>
+          <input class="form-input" id="f-name" type="text" placeholder="Ismingiz va familiyangiz">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Telefon *</label>
+          <input class="form-input" id="f-phone" type="tel" placeholder="+998 XX XXX XX XX">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Kompaniya / Bank nomi</label>
+          <input class="form-input" id="f-company" type="text" placeholder="Kompaniyangiz nomi">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Maqsad</label>
+          <select class="form-select" id="f-goal">
+            <option value="">Tanlang...</option>
+            <option>Demo ko'rish</option>
+            <option>Pilot loyiha uchun</option>
+            <option>Investor sifatida</option>
+            <option>Hamkorlik uchun</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Qo'shimcha izoh</label>
+          <textarea class="form-textarea" id="f-note" placeholder="Savolingiz yoki izohingiz..."></textarea>
+        </div>
+        <button class="form-submit" onclick="submitOrder()">Yuborish →</button>
+      </div>
+      <div class="order-success" id="orderSuccess">
+        <div class="ok-icon">✅</div>
+        <h3>Buyurtma qabul qilindi!</h3>
+        <p style="color:var(--gray);font-size:.88rem;margin-top:.5rem;line-height:1.6;">24 soat ichida <strong style="color:var(--gold-light);">+998 91 144 88 80</strong> raqamidan yoki Telegram orqali bog'lanamiz.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-left">
+    <button class="hamburger-btn" id="hamburgerBtn" title="Menyu">
+      <div class="hbar"></div><div class="hbar" style="width:12px;margin-left:-6px;"></div><div class="hbar"></div>
+    </button>
+    <div class="logo">BankAssist AI</div>
+  </div>
+  <div class="nav-links">
+    <a href="#problem">Muammo</a>
+    <a href="#features">Imkoniyatlar</a>
+    <a href="#about">Biz haqimizda</a>
+    <a href="#pricing">Reja</a>
+    <a href="#cta" class="nav-cta">Bog'lanish</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="grid-lines"></div>
+  <div style="position:absolute;width:500px;height:500px;top:20%;left:55%;background:radial-gradient(ellipse,rgba(212,168,83,.06),transparent 70%);pointer-events:none;animation:orbFloat 8s ease-in-out infinite;"></div>
+  <div style="position:absolute;width:300px;height:300px;top:60%;left:10%;background:radial-gradient(ellipse,rgba(212,168,83,.04),transparent 70%);pointer-events:none;animation:orbFloat 11s ease-in-out infinite 3s;"></div>
+  <div class="particles" id="particles"></div>
+  <div class="hero-content">
+    <div class="hero-text">
+      <div class="hero-badge"><span class="badge-dot"></span>O'zbekiston · Sun'iy Intellekt · Bank Tech</div>
+      <h1 class="hero-title">Bank xizmatini<br><span class="accent">yangi darajaga</span><br>olib chiqamiz</h1>
+      <p class="hero-sub">BankAssist AI — ovozli sun'iy intellekt kiosk. Mijozlar 2 daqiqada javob oladi. Kassirlar faqat muhim ishlarga e'tibor qaratadi.</p>
+      <div class="hero-btns">
+        <a href="#cta" class="btn-primary">Demo so'rash</a>
+        <a href="#how" class="btn-outline">Qanday ishlaydi?</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="kiosk-wrap">
+        <div class="kiosk-glow"></div>
+        <div class="float-card fc1"><div class="fc-icon">⚡</div><div class="fc-label">Javob vaqti</div><div class="fc-val">0.8 soniya</div></div>
+        <div class="float-card fc2"><div class="fc-icon">👥</div><div class="fc-label">Navbat kamayishi</div><div class="fc-val">−70%</div></div>
+        <div class="float-card fc3"><div class="fc-icon">🌐</div><div class="fc-label">Tillar</div><div class="fc-val">O'z · Ru · En</div></div>
+        <div class="kiosk-body">
+          <div class="kiosk-screen">
+            <div class="screen-glow"></div>
+            <div class="screen-scanline"></div>
+            <div class="screen-text">◈ BankAssist AI ◈</div>
+            <div class="typing-text" id="typingText">Salom! Qanday yordam bera olaman?</div>
+            <div class="avatar-wrap">
+              <div class="avatar-ring"></div>
+              <div class="avatar-ring2"></div>
+              <div class="avatar-core">
+                <div class="face">
+                  <div class="eyes"><div class="eye left"></div><div class="eye"></div></div>
+                  <div class="nose"></div>
+                  <div class="mouth"></div>
+                </div>
+              </div>
+            </div>
+            <div class="waves">
+              <div class="wave-bar" style="--spd:.8s;--dly:0s;--h:14px"></div>
+              <div class="wave-bar" style="--spd:.6s;--dly:.1s;--h:10px"></div>
+              <div class="wave-bar" style="--spd:.9s;--dly:.2s;--h:18px"></div>
+              <div class="wave-bar" style="--spd:.7s;--dly:.15s;--h:12px"></div>
+              <div class="wave-bar" style="--spd:.8s;--dly:.05s;--h:16px"></div>
+              <div class="wave-bar" style="--spd:.6s;--dly:.25s;--h:8px"></div>
+              <div class="wave-bar" style="--spd:.9s;--dly:.1s;--h:14px"></div>
+            </div>
+          </div>
+          <div class="kiosk-base"></div>
+          <div class="kiosk-stand"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker">
+    <div class="ticker-item">🏦 O'zbekistonda <span>30+ bank</span></div>
+    <div class="ticker-item">⚡ Javob vaqti <span>0.8 soniya</span></div>
+    <div class="ticker-item">📉 Navbat <span>70% qisqaradi</span></div>
+    <div class="ticker-item">🌐 <span>3 tilda</span> ishlaydi</div>
+    <div class="ticker-item">💰 ROI <span>1-yilda</span></div>
+    <div class="ticker-item">⏰ <span>24/7</span> ishlash imkoni</div>
+    <div class="ticker-item">🤖 Sun'iy intellekt <span>powered</span></div>
+    <div class="ticker-item">📊 <span>2,500+</span> bank ofisi</div>
+    <!-- duplicate -->
+    <div class="ticker-item">🏦 O'zbekistonda <span>30+ bank</span></div>
+    <div class="ticker-item">⚡ Javob vaqti <span>0.8 soniya</span></div>
+    <div class="ticker-item">📉 Navbat <span>70% qisqaradi</span></div>
+    <div class="ticker-item">🌐 <span>3 tilda</span> ishlaydi</div>
+    <div class="ticker-item">💰 ROI <span>1-yilda</span></div>
+    <div class="ticker-item">⏰ <span>24/7</span> ishlash imkoni</div>
+    <div class="ticker-item">🤖 Sun'iy intellekt <span>powered</span></div>
+    <div class="ticker-item">📊 <span>2,500+</span> bank ofisi</div>
+  </div>
+</div>
+
+<!-- STATS -->
+<section id="stats">
+  <div class="stats-grid reveal">
+    <div class="stat-item">
+      <div class="stat-num" data-target="70" data-suffix="%">0</div>
+      <div class="stat-label">Navbat qisqarishi</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" data-target="2500" data-suffix="+">0</div>
+      <div class="stat-label">Bank ofislari O'zbekistonda</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" data-target="30" data-suffix="+">0</div>
+      <div class="stat-label">Faol banklar</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" data-target="3" data-suffix="x">0</div>
+      <div class="stat-label">Samaradorlik o'sishi</div>
+    </div>
+  </div>
+</section>
+
+<!-- PROBLEM -->
+<section id="problem">
+  <div style="text-align:center" class="reveal">
+    <div class="section-tag">Muammo</div>
+    <p class="section-title">Bugungi bank muammolari</p>
+    <p class="section-sub">Har bir kartani bosing — muammo, raqamlar va yechim haqida batafsil ma'lumot oling</p>
+  </div>
+  <div class="problem-grid">
+    <div class="prob-card reveal" data-modal="navbat">
+      <div class="prob-emoji">😤</div>
+      <div class="prob-title">Uzoq navbat</div>
+      <div class="prob-desc">Bank ofislarida mijozlar o'rtacha 20–40 daqiqa kutishga majbur. Vaqt va sabr yo'qoladi.</div>
+      <div class="click-hint">🔍 Batafsil ko'rish →</div>
+    </div>
+    <div class="prob-card reveal" data-modal="xarajat" style="transition-delay:.1s">
+      <div class="prob-emoji">💸</div>
+      <div class="prob-title">Yuqori xarajatlar</div>
+      <div class="prob-desc">Har bir kassir oyiga $500–1,500 talab qiladi. Ko'p ofislar = millionlab dollar xarajat.</div>
+      <div class="click-hint">🔍 Batafsil ko'rish →</div>
+    </div>
+    <div class="prob-card reveal" data-modal="vaqt" style="transition-delay:.2s">
+      <div class="prob-emoji">😕</div>
+      <div class="prob-title">Vaqtning 60% isrof</div>
+      <div class="prob-desc">Kassirlar vaqtining 60%+ i oddiy so'rovlarga sarflanadi. Kurs, balans, hujjatlar — AI hal qilishi mumkin.</div>
+      <div class="click-hint">🔍 Batafsil ko'rish →</div>
+    </div>
+    <div class="prob-card reveal" data-modal="mijoz" style="transition-delay:.3s">
+      <div class="prob-emoji">📉</div>
+      <div class="prob-title">Mijoz yo'qotish</div>
+      <div class="prob-desc">Uzoq navbat tufayli mijozlarning 35% raqobatchi banklarga o'tib ketadi. Bu to'g'ridan-to'g'ri zarar.</div>
+      <div class="click-hint">🔍 Batafsil ko'rish →</div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div style="text-align:center" class="reveal">
+    <div class="section-tag">Imkoniyatlar</div>
+    <p class="section-title">BankAssist AI nima qila oladi?</p>
+    <p class="section-sub">6 ta kuchli imkoniyat — bir qurilmada, 24/7</p>
+  </div>
+
+  <!-- Feature images row -->
+  <div style="max-width:1050px;margin:0 auto 2.5rem;display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;" class="reveal">
+    <div class="img-card">
+      <img src="https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=600&q=80" alt="Bank xizmati" loading="lazy">
+    </div>
+    <div class="img-card">
+      <img src="https://images.unsplash.com/photo-1589829545856-d10d557cf95f?w=600&q=80" alt="AI texnologiya" loading="lazy">
+    </div>
+    <div class="img-card">
+      <img src="https://images.unsplash.com/photo-1551836022-deb4988cc6c0?w=600&q=80" alt="Mijoz xizmati" loading="lazy">
+    </div>
+  </div>
+
+  <div class="features-grid">
+    <div class="feat-card reveal"><div class="feat-icon">🎙️</div><div class="feat-title">Ovozli sun'iy intellekt</div><div class="feat-desc">Mijoz o'zbek, rus yoki ingliz tilida savolini aytadi. AI bir soniyada aniq javob qaytaradi.</div></div>
+    <div class="feat-card reveal" style="transition-delay:.1s"><div class="feat-icon">👤</div><div class="feat-title">Virtual bank assistenti</div><div class="feat-desc">Ekrandagi animatsion assistant mijozni kutib oladi, yo'naltiradi va muammosini hal qiladi.</div></div>
+    <div class="feat-card reveal" style="transition-delay:.2s"><div class="feat-icon">📱</div><div class="feat-title">Aqlli navbat tizimi</div><div class="feat-desc">Raqamli navbat olish, SMS xabarnoma va kutish vaqtini real vaqtda ko'rsatish.</div></div>
+    <div class="feat-card reveal" style="transition-delay:.1s"><div class="feat-icon">🔗</div><div class="feat-title">Bank tizimi integratsiyasi</div><div class="feat-desc">Balans, valyuta kursi, kredit ma'lumotlari — bank API orqali real vaqtda ko'rsatiladi.</div></div>
+    <div class="feat-card reveal" style="transition-delay:.2s"><div class="feat-icon">🔒</div><div class="feat-title">Xavfsiz identifikatsiya</div><div class="feat-desc">Yuz tanish texnologiyasi va PIN-kod orqali mijozni xavfsiz tasdiqlash.</div></div>
+    <div class="feat-card reveal" style="transition-delay:.3s"><div class="feat-icon">📊</div><div class="feat-title">Analitika paneli</div><div class="feat-desc">Bank menejerlari uchun kunlik statistika, so'rovlar tahlili va samaradorlik hisoboti.</div></div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div style="text-align:center" class="reveal">
+    <div class="section-tag">Jarayon</div>
+    <p class="section-title">Qanday ishlaydi?</p>
+    <p class="section-sub">5 bosqichda — 0 dan 2 daqiqagacha muammo hal bo'ladi</p>
+  </div>
+  <div class="steps-wrap">
+    <div class="step reveal"><div class="step-num">1</div><div class="step-title">Mijoz keladi</div><div class="step-desc">Bank ofisiga kiradi va kiosk oldida to'xtaydi</div></div>
+    <div class="step reveal" style="transition-delay:.1s"><div class="step-num">2</div><div class="step-title">Salom deydi</div><div class="step-desc">Ekrandagi virtual assistant kutib oladi va savolini so'raydi</div></div>
+    <div class="step reveal" style="transition-delay:.2s"><div class="step-num">3</div><div class="step-title">Savol beradi</div><div class="step-desc">Ovoz yoki planshет orqali muammosini aytadi</div></div>
+    <div class="step reveal" style="transition-delay:.3s"><div class="step-num">4</div><div class="step-title">Javob oladi</div><div class="step-desc">AI darhol aniq javob beradi yoki navbat ajratadi</div></div>
+    <div class="step reveal" style="transition-delay:.4s"><div class="step-num">5</div><div class="step-title">Muammo hal!</div><div class="step-desc">Oddiy ishlar 0–2 daqiqada tugatiladi</div></div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-grid">
+    <div class="about-img-wrap reveal">
+      <div class="about-img">
+        <div class="about-img-placeholder">
+          <div class="about-avatar">👨‍💼</div>
+          <div class="about-name-card">
+            <h3>Nematov Boborahim</h3>
+            <p>Asoschi & CEO</p>
+          </div>
+        </div>
+      </div>
+      <div class="about-img-badge">
+        <div class="b-num">3+</div>
+        <div class="b-label">Yillik tajriba</div>
+      </div>
+    </div>
+    <div class="about-text reveal" style="transition-delay:.15s">
+      <div class="section-tag">Biz haqimizda</div>
+      <h2 class="about-title">O'zbekiston banklashtirish kelajagini <span style="background:linear-gradient(135deg,var(--gold),var(--gold-bright));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">birgalikda qilamiz</span></h2>
+      <p class="about-desc">BankAssist AI — O'zbekistonda bank xizmatlarini sun'iy intellekt orqali yangi bosqichga olib chiqish maqsadida tashkil etilgan innovatsion startup. Biz mijozlar va banklar o'rtasidagi muloqotni tezlashtirish va soddalashtirish uchun ishlayapmiz.</p>
+      <div class="about-mission">
+        <p>"Har bir O'zbek banki mijozi sifatli va tez xizmat olishi kerak — navbatda emas, texnologiya yordamida."</p>
+      </div>
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem;">
+        <div style="padding:.8rem 1.2rem;background:var(--black3);border:1px solid rgba(212,168,83,.12);border-radius:6px;text-align:center;">
+          <div style="font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:900;color:var(--gold-light);">3+</div>
+          <div style="font-size:.72rem;color:var(--gray);">Yillik media tajriba</div>
+        </div>
+        <div style="padding:.8rem 1.2rem;background:var(--black3);border:1px solid rgba(212,168,83,.12);border-radius:6px;text-align:center;">
+          <div style="font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:900;color:var(--gold-light);">2026</div>
+          <div style="font-size:.72rem;color:var(--gray);">Tashkil etilgan yil</div>
+        </div>
+        <div style="padding:.8rem 1.2rem;background:var(--black3);border:1px solid rgba(212,168,83,.12);border-radius:6px;text-align:center;">
+          <div style="font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:900;color:var(--gold-light);">5</div>
+          <div style="font-size:.72rem;color:var(--gray);">Jamoa a'zolari</div>
+        </div>
+      </div>
+      <h4 style="font-size:.88rem;font-weight:700;color:var(--white2);margin-bottom:1rem;letter-spacing:.04em;text-transform:uppercase;">Jamoa tarkibi</h4>
+      <div class="team-grid">
+        <div class="team-card"><div class="team-icon">🤖</div><div class="team-role">AI Muhandis</div><div class="team-desc">Claude/GPT integratsiya, O'zbek til modeli</div></div>
+        <div class="team-card"><div class="team-icon">💻</div><div class="team-role">Full-Stack Dasturchi</div><div class="team-desc">Kiosk ilovasi, bank API, backend</div></div>
+        <div class="team-card"><div class="team-icon">🎨</div><div class="team-role">UI/UX Dizayner</div><div class="team-desc">Ekran interfeysi, foydalanuvchi tajribasi</div></div>
+        <div class="team-card"><div class="team-icon">📈</div><div class="team-role">Savdo Menejeri</div><div class="team-desc">Banklar bilan muzokaralar, shartnomalar</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div style="text-align:center" class="reveal">
+    <div class="section-tag">Rivojlanish rejasi</div>
+    <p class="section-title">Bosqichma-bosqich o'sish</p>
+    <p class="section-sub">Xavfsiz va o'lchanadigan biznes modeli</p>
+  </div>
+  <div class="pricing-grid">
+    <div class="price-card reveal">
+      <div class="price-phase">1-Bosqich</div>
+      <div class="price-name">Prototip</div>
+      <div class="price-period">1–3 oy</div>
+      <div class="price-amount">$15,000</div>
+      <ul class="price-items">
+        <li>Jamoa yig'ish (4 kishi)</li>
+        <li>MVP kiosk yasash</li>
+        <li>1 bank bilan test</li>
+        <li>Feedback va tahlil</li>
+      </ul>
+    </div>
+    <div class="price-card featured reveal" style="transition-delay:.1s">
+      <div class="price-phase">2-Bosqich</div>
+      <div class="price-name">Kengaytirish</div>
+      <div class="price-period">4–8 oy</div>
+      <div class="price-amount">$25,000</div>
+      <ul class="price-items">
+        <li>5 bank ofisi o'rnatish</li>
+        <li>Mahsulot takomillashtirish</li>
+        <li>O'zbek tili AI modeli</li>
+        <li>Bank API integratsiyasi</li>
+      </ul>
+    </div>
+    <div class="price-card reveal" style="transition-delay:.2s">
+      <div class="price-phase">3-Bosqich</div>
+      <div class="price-name">Miqyos</div>
+      <div class="price-period">9–18 oy</div>
+      <div class="price-amount">$150K+</div>
+      <ul class="price-items">
+        <li>50+ ofis o'rnatish</li>
+        <li>Yillik daromad olish</li>
+        <li>Yangi banklar bilan shartnoma</li>
+        <li>To'liq ROI erishish</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="reveal">
+    <div class="section-tag" style="margin:0 auto .8rem;display:inline-block;">Bog'lanish</div>
+  </div>
+  <h2 class="cta-title reveal">Birgalikda qilaylik!</h2>
+  <p class="cta-sub reveal">O'zbekiston banklarida xizmat sifatini yangi darajaga olib chiqamiz.<br>Hoziroq bog'laning — bepul demo va maslahat oling.</p>
+  <div class="cta-cards reveal">
+    <div class="cta-card"><div class="cta-card-icon">💰</div><div class="cta-card-title">Investordan</div><div class="cta-card-desc">$40,000–$80,000 boshlang'ich kapital</div></div>
+    <div class="cta-card"><div class="cta-card-icon">🏦</div><div class="cta-card-title">Bankdan</div><div class="cta-card-desc">Pilot uchun 1 ofis, 3 oylik sinov</div></div>
+    <div class="cta-card"><div class="cta-card-icon">🤝</div><div class="cta-card-title">Hamkordan</div><div class="cta-card-desc">Texnologiya yoki marketing hamkorligi</div></div>
+  </div>
+  <div class="contact-btns reveal">
+    <a href="tel:+998911448880" class="btn-phone">📞 +998 91 144 88 80</a>
+    <a href="https://t.me/nmv.uz" target="_blank" class="btn-telegram">✈️ Telegram: @nmv.uz</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-left">
+    <div class="footer-logo">BankAssist AI</div>
+    <div class="footer-tagline">O'zbekistonda aqlli bank xizmati</div>
+  </div>
+  <div class="footer-links">
+    <a href="#hero">Bosh sahifa</a>
+    <a href="#about">Biz haqimizda</a>
+    <a href="#features">Imkoniyatlar</a>
+    <a href="tel:+998911448880">+998 91 144 88 80</a>
+    <a href="https://t.me/nmv.uz" target="_blank">@nmv.uz</a>
+  </div>
+  <div class="footer-made">
+    Yaratuvchi: <span>Claude AI (Anthropic)</span><br>
+    <span style="color:var(--gray2);">© 2026 BankAssist AI</span>
+  </div>
+</footer>
+
+<script>
+// ── Cursor ──
+const cursor=document.getElementById('cursor'),ring=document.getElementById('cursorRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx-5+'px';cursor.style.top=my-5+'px';});
+(function a(){rx+=(mx-rx)*.1;ry+=(my-ry)*.1;ring.style.left=rx-18+'px';ring.style.top=ry-18+'px';requestAnimationFrame(a);})();
+
+// ── Sidebar ──
+const sidebar=document.getElementById('sidebar');
+const sOverlay=document.getElementById('sidebarOverlay');
+document.getElementById('hamburgerBtn').addEventListener('click',()=>{sidebar.classList.add('open');sOverlay.classList.add('open');document.body.style.overflow='hidden';});
+document.getElementById('sidebarClose').addEventListener('click',closeSidebar);
+sOverlay.addEventListener('click',closeSidebar);
+function closeSidebar(){sidebar.classList.remove('open');sOverlay.classList.remove('open');document.body.style.overflow='';}
+document.querySelectorAll('.stab').forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    document.querySelectorAll('.stab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.spanel').forEach(p=>p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('tab-'+tab.dataset.tab).classList.add('active');
+  });
+});
+
+// ── Order form ──
+function submitOrder(){
+  const name=document.getElementById('f-name').value.trim();
+  const phone=document.getElementById('f-phone').value.trim();
+  if(!name||!phone){alert('Iltimos, ism va telefon raqamini kiriting.');return;}
+  document.getElementById('orderForm').style.display='none';
+  document.getElementById('orderSuccess').style.display='block';
+}
+
+// ── Particles ──
+const pc=document.getElementById('particles');
+for(let i=0;i<28;i++){
+  const p=document.createElement('div');p.className='particle';
+  const s=Math.random()*3+1.5;
+  p.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;top:${35+Math.random()*65}%;--dur:${4+Math.random()*7}s;--delay:${Math.random()*8}s;`;
+  pc.appendChild(p);
+}
+
+// ── Scroll reveal ──
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});},{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+// ── Counters ──
+function animateCount(el,target){
+  const suffix=el.dataset.suffix||'';
+  let s=0;const step=target/60;
+  const t=setInterval(()=>{s+=step;if(s>=target){s=target;clearInterval(t);}el.textContent=Math.floor(s)+suffix;},20);
+}
+const sObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){document.querySelectorAll('[data-target]').forEach(el=>animateCount(el,parseInt(el.dataset.target)));sObs.disconnect();}});
+},{threshold:.4});
+const sEl=document.querySelector('#stats');if(sEl)sObs.observe(sEl);
+
+// ── Typing ──
+const msgs=["Salom! Qanday yordam bera olaman?","Hisobingiz balansini ko'rsataymi?","Valyuta kursi: 1$ = 12,750 so'm","Navbatingiz: №3 · Kutish: ~5 daqiqa","Kredit ma'lumotlari tayyor!","Karta bloklanganmi? Hal qilamiz!"];
+let mi=0;const typEl=document.getElementById('typingText');
+setInterval(()=>{mi=(mi+1)%msgs.length;typEl.style.opacity='0';setTimeout(()=>{typEl.textContent=msgs[mi];typEl.style.opacity='1';},500);},3200);
+
+// ── Modal ──
+const modalData={
+  navbat:{emoji:'😤',sub:'Muammo #1',title:'Uzoq navbat',text:'O\'zbekiston banklarida mijozlar o\'rtacha 20–40 daqiqa kutishga majbur. Ish vaqtida — tushlik paytlari va oylik maosh kunlarida navbatlar 1 soatdan oshib ketadi. Bu bank obro\'siga zarar yetkazadi.',stats:[{num:'35 daq',label:'O\'rtacha kutish'},{num:'68%',label:'Norozi mijozlar'},{num:'1.2M',label:'Yo\'qotilgan soat/yil'}],solution:'BankAssist AI kioski oddiy savollarga darhol javob beradi — navbatga umuman chiqmasdan. Navbat 70% qisqaradi.'},
+  xarajat:{emoji:'💸',sub:'Muammo #2',title:'Yuqori xarajatlar',text:'Har bir kassir oyiga $500–1,500 ish haqi oladi. 1 ofisda 3–5 kassir bo\'lsa, yillik xarajat $18,000–$90,000 ni tashkil qiladi. Ustiga sug\'urta, ta\'lim, dam olish xarajatlari ham qo\'shiladi.',stats:[{num:'$1,500',label:'Kassir oylik maoshi'},{num:'$36K+',label:'Yillik 1 kassir'},{num:'60%',label:'Kamaytirish imkoni'}],solution:'BankAssist AI bir martalik o\'rnatish $3,000–5,000. Oylik xarajat atigi $300–500. Birinchi yilda o\'zini to\'liq qoplaydi.'},
+  vaqt:{emoji:'😕',sub:'Muammo #3',title:'Kassirlar vaqtining 60% isrof',text:'Kassirlar oldiga keladigan savollarning ko\'p qismi oddiy: "Dollar kursi?", "Hisobda pul qancha?", "Kredit uchun hujjat?". Bu savollarga malakali kassir kerak emas — AI hal qiladi.',stats:[{num:'60%',label:'Oddiy savollarga vaqt'},{num:'40%',label:'Murakkab ishlar'},{num:'3x',label:'Samaradorlik o\'sishi'}],solution:'BankAssist AI 200+ savolga tayyor javoblar bazasiga ega. Kassirlar faqat murakkab ishlarga — kredit, shikoyat, VIP — e\'tibor qaratadi.'},
+  mijoz:{emoji:'📉',sub:'Muammo #4',title:'Mijoz yo\'qotish',text:'Mijozlarning 35% uzoq navbat va yomon xizmat sababli boshqa bankka o\'tib ketadi. Har bir yo\'qotilgan mijoz bankga o\'rtacha $200–500 yillik daromad yo\'qotish demak.',stats:[{num:'35%',label:'Navbat sabab ketish'},{num:'$350',label:'1 mijozdan yillik'},{num:'5x',label:'Yangi vs saqlash narxi'}],solution:'Yaxshi xizmat = sodiq mijoz. BankAssist AI 24/7 ishlaydi, charchamaydi. Mijozlar tez va sifatli xizmat olganda qoladi va boshqalarni tavsiya qiladi.'}
+};
+const overlay=document.getElementById('modalOverlay');
+document.querySelectorAll('.prob-card').forEach(card=>{
+  card.addEventListener('click',()=>{
+    const d=modalData[card.dataset.modal];
+    document.getElementById('modalEmoji').textContent=d.emoji;
+    document.getElementById('modalSub').textContent=d.sub;
+    document.getElementById('modalTitle').textContent=d.title;
+    document.getElementById('modalText').textContent=d.text;
+    document.getElementById('modalSolutionText').textContent=d.solution;
+    document.getElementById('modalStats').innerHTML=d.stats.map(s=>`<div class="modal-stat"><div class="modal-stat-num">${s.num}</div><div class="modal-stat-label">${s.label}</div></div>`).join('');
+    overlay.classList.add('open');document.body.style.overflow='hidden';
+  });
+});
+document.getElementById('modalClose').addEventListener('click',closeModal);
+overlay.addEventListener('click',e=>{if(e.target===overlay)closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+function closeModal(){overlay.classList.remove('open');document.body.style.overflow='';}
+</script>
+</body>
+</html>
